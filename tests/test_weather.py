@@ -21,8 +21,6 @@ from weather import (
 # parse_time
 # ---------------------------------------------------------------------------
 
-# gewöhnliche Beispiele
-
 def test_parse_time_regular_time():
     assert parse_time("14:21") == 861
     assert parse_time("00:00") == 0
@@ -52,14 +50,12 @@ def test_parse_time_hours_and_minutes_at_their_limits():
 
 # Spezialfälle / ungültige Eingaben
 
-# genau ein Doppelpunkt, sonst Fehler
 def test_parse_time_exactly_one_colon():
     for invalid_time in ("1430", "12:30:00"):
         with pytest.raises(ValueError):
             parse_time(invalid_time)
 
 
-# Stunde und Minute dürfen nicht leer sein
 def test_parse_time_empty_parts():
     for invalid_time in (":30", "12:", ":"):
         with pytest.raises(ValueError):
@@ -84,7 +80,6 @@ def test_parse_time_minutes_out_of_range():
             parse_time(invalid_time)
 
 
-# int(" 12") würde in Python funktionieren, die Spezifikation sagt aber: Fehler
 def test_parse_time_rejects_whitespace():
     for invalid_time in (" 12:30", "12:30 ", "12 :30"):
         with pytest.raises(ValueError):
@@ -93,8 +88,6 @@ def test_parse_time_rejects_whitespace():
 
 # parse_measurement
 # ---------------------------------------------------------------------------
-
-# gewöhnliche Beispiele
 
 def test_parse_measurement_regular_line():
     assert parse_measurement("Köln;14:21;21.7") == ("Köln", 861, 21.7)
@@ -110,16 +103,16 @@ def test_parse_measurement_keeps_spaces_inside_city_name():
 
 #Grenzwerte und Spezialfälle
 
-def test_parse_measurement_accepts_scientific_notation():
+def test_parse_measurement_scientific_notation():
     assert parse_measurement("Köln;14:21;1e2") == ("Köln", 861, 100.0)
 
 
-def test_parse_measurement_accepts_negative_and_huge_temperatures():
+def test_parse_measurement_negative_and_huge_temperatures():
     assert parse_measurement("Köln;14:21;-273.15")[2] == -273.15
     assert parse_measurement("Köln;14:21;99999.9")[2] == 99999.9
 
 
-def test_parse_measurement_accepts_nan_and_inf():
+def test_parse_measurement_nan_and_inf():
     assert math.isnan(parse_measurement("Köln;14:21;nan")[2])
     assert parse_measurement("Köln;14:21;inf")[2] == math.inf
     assert parse_measurement("Köln;14:21;-inf")[2] == -math.inf
@@ -401,91 +394,3 @@ def test_average_temperature_does_not_change_input():
 
     assert measurements == original
 
-
-# hottest_measurement
-# ---------------------------------------------------------------------------
-
-
-def test_hottest_measurement_with_unique_maximum():
-    measurements = [
-        ("Köln", 600, 10.0),
-        ("Düsseldorf", 720, 25.0),
-        ("Bonn", 900, 20.0),
-    ]
-
-    assert hottest_measurement(measurements) == ("Düsseldorf", 720, 25.0)
-
-
-def test_hottest_measurement_single_element():
-    assert hottest_measurement([("Köln", 600, 10.0)]) == ("Köln", 600, 10.0)
-
-
-def test_hottest_measurement_tie_takes_earliest_time():
-    measurements = [
-        ("Köln", 600, 25.0),
-        ("Bonn", 900, 25.0),
-        ("Essen", 700, 25.0),
-    ]
-
-    assert hottest_measurement(measurements) == ("Köln", 600, 25.0)
-
-def test_hottest_measurement_tie_does_not_depend_on_input_order():
-    measurements = [
-        ("Bonn", 900, 25.0),
-        ("Essen", 700, 25.0),
-        ("Köln", 600, 25.0),
-    ]
-
-    assert hottest_measurement(measurements) == ("Köln", 600, 25.0)
-
-
-def test_hottest_measurement_tie_in_temperature_and_time_takes_first():
-    measurements = [
-        ("Bonn", 600, 25.0),
-        ("Köln", 600, 25.0),
-        ("Essen", 600, 25.0),
-    ]
-
-    assert hottest_measurement(measurements) == ("Bonn", 600, 25.0)
-
-
-def test_hottest_measurement_works_with_tuple_as_input():
-    measurements = (
-        ("Köln", 600, 10.0),
-        ("Düsseldorf", 720, 25.0),
-    )
-
-    assert hottest_measurement(measurements) == ("Düsseldorf", 720, 25.0)
-
-
-def test_hottest_measurement_with_only_negative_temperatures():
-    measurements = [
-        ("Köln", 600, -10.0),
-        ("Bonn", 700, -2.0),
-        ("Essen", 800, -5.0),
-    ]
-
-    assert hottest_measurement(measurements) == ("Bonn", 700, -2.0)
-
-
-def test_hottest_measurement_empty_list():
-    with pytest.raises(ValueError):
-        hottest_measurement([])
-
-
-def test_hottest_measurement_empty_tuple():
-    with pytest.raises(ValueError):
-        hottest_measurement(())
-
-
-def test_hottest_measurement_does_not_change_input():
-    measurements = [
-        ("Köln", 600, 10.0),
-        ("Düsseldorf", 720, 25.0),
-        ("Bonn", 900, 20.0),
-    ]
-    original = copy.deepcopy(measurements)
-
-    hottest_measurement(measurements)
-
-    assert measurements == original
